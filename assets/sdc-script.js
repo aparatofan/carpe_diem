@@ -235,9 +235,12 @@ function sdcStartApp(calendarEl, eventsJson, pendingDraft) {
             if (arg.event.title) wrap.appendChild(document.createTextNode(arg.event.title));
             const pic = document.createElement('span');
             pic.className = 'sdc-pic-btn';
-            pic.title = (p.album_title ? p.album_title + ' – ' : '') + photos.length + (photos.length === 1 ? ' photo' : ' photos');
+            const vids = photos.filter(x => x.yt).length, pics = photos.length - vids;
+            pic.title = (p.album_title ? p.album_title + ' – ' : '') +
+                [pics ? pics + (pics === 1 ? ' photo' : ' photos') : '', vids ? vids + (vids === 1 ? ' video' : ' videos') : ''].filter(Boolean).join(' · ');
             pic.setAttribute('role', 'button');
             const img = document.createElement('img');
+            if (photos[0].yt) img.referrerPolicy = 'no-referrer'; // YouTube thumbnail (6.12)
             img.src = photos[0].thumb || photos[0].large || photos[0].url;
             img.alt = '';
             img.loading = 'lazy';
@@ -755,7 +758,7 @@ function sdcStartApp(calendarEl, eventsJson, pendingDraft) {
         k.editor = (grid && hidden && window.sdcAlbum)
             ? window.sdcAlbum.createEditor(grid, hidden, null, {
                 emptyTitle: 'Start an album for this ' + k.label.toLowerCase(),
-                emptyText: 'Add one photo or a whole set.',
+                emptyText: 'Add one photo, a whole set or a YouTube video.',
                 removeTitle: 'Remove from this ' + k.label.toLowerCase(),
                 onAdd: openFrame
             })
@@ -872,10 +875,18 @@ function sdcStartApp(calendarEl, eventsJson, pendingDraft) {
                 const b = document.createElement('button');
                 b.type = 'button';
                 b.className = 'sdc-range-thumb';
-                b.setAttribute('aria-label', 'Open photo ' + (i + 1));
+                b.setAttribute('aria-label', (p.yt ? 'Play video ' : 'Open photo ') + (i + 1));
                 const im = document.createElement('img');
-                im.alt = ''; im.loading = 'lazy'; im.src = p.thumb || p.large || p.url;
+                im.alt = ''; im.loading = 'lazy';
+                if (p.yt) im.referrerPolicy = 'no-referrer'; // YouTube thumbnail (6.12)
+                im.src = p.thumb || p.large || p.url;
                 b.appendChild(im);
+                if (p.yt) {
+                    const play = document.createElement('span');
+                    play.className = 'sdc-play is-small';
+                    play.setAttribute('aria-hidden', 'true');
+                    b.appendChild(play);
+                }
                 if (i === MAX - 1 && photos.length > MAX) {
                     const more = document.createElement('span');
                     more.className = 'sdc-range-thumb-more';

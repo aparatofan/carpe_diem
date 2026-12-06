@@ -1,8 +1,8 @@
 <?php
 /**
  * Plugin Name: Simple Daily Calendar with Popups
- * Description: Second Brain Tracker: Books, Films & Series Tracking (Version 6.11 – PIN lock, writing mode, Sol, habits, photo albums for days, holidays and events).
- * Version: 6.11.0
+ * Description: Second Brain Tracker: Books, Films & Series Tracking (Version 6.12 – PIN lock, writing mode, Sol, habits, photo & YouTube albums for days, holidays and events).
+ * Version: 6.12.0
  * Author: AI Assistant
  */
 
@@ -12,7 +12,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 class SimpleDailyCalendar {
 
-	const VERSION = '6.11.0';
+	const VERSION = '6.12.0';
 	// Bump when the database tables change; existing sites are upgraded automatically.
 	const DB_VERSION = '6.11';
 	const OPT_DB_VERSION = 'sdc_db_version';
@@ -296,6 +296,8 @@ class SimpleDailyCalendar {
 	// [{ id, url, large, thumb, w, h, caption }, ...] – the first one is the cover.
 	// `image_url` / `image_caption` are still filled (cover + all captions) so older
 	// code, Sol and the "Pictures" filter keep working without changes.
+	// 6.12: an entry can be a YouTube video: { yt, start, … }. Only the 11-character
+	// video id is trusted; its address and thumbnails are rebuilt from it here.
 	// =========================================================
 
 	const MAX_PHOTOS_PER_DAY = 60;
@@ -309,7 +311,13 @@ class SimpleDailyCalendar {
 		if ( ! is_array( $raw ) ) return array();
 		$out = array();
 		foreach ( array_slice( $raw, 0, self::MAX_PHOTOS_PER_DAY ) as $p ) {
-			if ( ! is_array( $p ) || empty( $p['url'] ) ) continue;
+			if ( ! is_array( $p ) ) continue;
+			if ( ! empty( $p['yt'] ) ) {
+				$video = $this->clean_video( $p );
+				if ( $video ) $out[] = $video;
+				continue;
+			}
+			if ( empty( $p['url'] ) ) continue;
 			$url = esc_url_raw( (string) $p['url'] );
 			if ( $url === '' ) continue;
 			$out[] = array(
@@ -323,6 +331,25 @@ class SimpleDailyCalendar {
 			);
 		}
 		return $out;
+	}
+
+	/** A YouTube entry (6.12): only a valid video id survives; everything else is rebuilt from it. */
+	private function clean_video( $p ) {
+		$yt = (string) $p['yt'];
+		if ( ! preg_match( '/^[A-Za-z0-9_-]{11}$/', $yt ) ) return null;
+		$start    = isset( $p['start'] ) ? min( 86400, max( 0, intval( $p['start'] ) ) ) : 0;
+		$vertical = isset( $p['w'], $p['h'] ) && intval( $p['h'] ) > intval( $p['w'] ); // a Short
+		return array(
+			'id'      => 0,
+			'yt'      => $yt,
+			'start'   => $start,
+			'url'     => 'https://www.youtube.com/watch?v=' . $yt . ( $start ? '&t=' . $start . 's' : '' ),
+			'large'   => 'https://i.ytimg.com/vi/' . $yt . '/hqdefault.jpg',
+			'thumb'   => 'https://i.ytimg.com/vi/' . $yt . '/mqdefault.jpg',
+			'w'       => $vertical ? 720 : 1280,
+			'h'       => $vertical ? 1280 : 720,
+			'caption' => isset( $p['caption'] ) ? mb_substr( sanitize_textarea_field( (string) $p['caption'] ), 0, 500 ) : '',
+		);
 	}
 
 	/** The photos of a content row; a pre-6.6 single image becomes a one-photo album. */
@@ -342,7 +369,7 @@ class SimpleDailyCalendar {
 	private function captions_text( $photos ) {
 		$caps = array();
 		foreach ( $photos as $p ) {
-			if ( $p['caption'] !== '' ) $caps[] = $p['caption'];
+			if ( $p['caption'] !== '' ) $caps[] = $p['caption'] . ( ! empty( $p['yt'] ) ? ' (video)' : '' );
 		}
 		return implode( ' · ', $caps );
 	}
@@ -833,7 +860,7 @@ class SimpleDailyCalendar {
 			$has_image = ! empty( $photos );
 			$light     = array();
 			foreach ( $photos as $p ) {
-				$light[] = array(
+				$item = array(
 					'url'     => $p['url'],
 					'large'   => $p['large'] ? $p['large'] : $p['url'],
 					'thumb'   => $p['thumb'] ? $p['thumb'] : ( $p['large'] ? $p['large'] : $p['url'] ),
@@ -841,6 +868,8 @@ class SimpleDailyCalendar {
 					'h'       => $p['h'],
 					'caption' => $p['caption'],
 				);
+				if ( ! empty( $p['yt'] ) ) { $item['yt'] = $p['yt']; $item['start'] = $p['start']; } // 6.12
+				$light[] = $item;
 			}
 
 			if( ! empty( $icons ) || $has_image ) {

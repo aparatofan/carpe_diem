@@ -12,6 +12,11 @@
  *
  * A photo is { id, url, large, thumb, w, h, caption }. The first photo is the cover.
  * Everything is built with DOM methods and textContent, never from caption HTML.
+ *
+ * 6.12: an album can hold YouTube videos too. A video is the same object plus
+ * { yt: '<11-character video id>', start: seconds }; `large`/`thumb` are YouTube's
+ * thumbnails, so it sits in the collage like a photo (with a ▶ badge) and plays in
+ * the viewer. The editor gets a "Paste a YouTube link" box under the photo buttons.
  */
 (function () {
     'use strict';
@@ -92,6 +97,91 @@
         try { localStorage.setItem(MONO_KEY, on ? '1' : '0'); } catch (e) { /* private window – fine */ }
     }
 
+    // ---------- YouTube videos (6.12) ----------
+    const YT_ID = /^[A-Za-z0-9_-]{11}$/;
+
+    function isVideo(p) { return !!(p && p.yt && YT_ID.test(p.yt)); }
+
+    // "90", "90s", "1m30s", "1h2m3s" → seconds
+    function ytSeconds(t) {
+        t = String(t || '').trim().toLowerCase();
+        if (!t) return 0;
+        if (/^\d+$/.test(t)) return parseInt(t, 10);
+        const m = t.match(/^(?:(\d+)h)?(?:(\d+)m)?(?:(\d+)s)?$/);
+        if (!m) return 0;
+        return (parseInt(m[1] || 0, 10) * 3600) + (parseInt(m[2] || 0, 10) * 60) + parseInt(m[3] || 0, 10);
+    }
+
+    // Any usual YouTube address (watch, youtu.be, shorts, embed, live, m./music.) → { id, start, vertical }
+    function parseYouTube(input) {
+        let s = String(input || '').trim();
+        if (!s) return null;
+        if (YT_ID.test(s)) return { id: s, start: 0, vertical: false };
+        if (!/^https?:\/\//i.test(s)) s = 'https://' + s;
+        let u;
+        try { u = new URL(s); } catch (e) { return null; }
+        const host = u.hostname.toLowerCase().replace(/^(www\.|m\.|music\.)/, '');
+        const parts = u.pathname.split('/').filter(Boolean);
+        let id = '', vertical = false;
+        if (host === 'youtu.be') {
+            id = parts[0] || '';
+        } else if (host === 'youtube.com' || host === 'youtube-nocookie.com') {
+            if (parts[0] === 'watch') id = u.searchParams.get('v') || '';
+            else if (['shorts', 'embed', 'live', 'v'].indexOf(parts[0]) !== -1) { id = parts[1] || ''; vertical = parts[0] === 'shorts'; }
+        } else {
+            return null;
+        }
+        if (!YT_ID.test(id)) return null;
+        const hashT = (u.hash.match(/[#&]t=([^&]+)/) || [])[1];
+        const start = ytSeconds(u.searchParams.get('t') || u.searchParams.get('start') || hashT || '');
+        return { id: id, start: Math.min(start, 86400), vertical: vertical };
+    }
+
+    function videoItem(v) {
+        return {
+            id: 0,
+            yt: v.id,
+            start: v.start || 0,
+            url: 'https://www.youtube.com/watch?v=' + v.id + (v.start ? '&t=' + v.start + 's' : ''),
+            large: 'https://i.ytimg.com/vi/' + v.id + '/hqdefault.jpg',
+            thumb: 'https://i.ytimg.com/vi/' + v.id + '/mqdefault.jpg',
+            w: v.vertical ? 720 : 1280,
+            h: v.vertical ? 1280 : 720,
+            caption: ''
+        };
+    }
+
+    // Thumbnails come from YouTube: send no address of this page with them.
+    function videoImg(img, p, big) {
+        img.referrerPolicy = 'no-referrer';
+        const fallback = p.large || ('https://i.ytimg.com/vi/' + p.yt + '/hqdefault.jpg');
+        // The big landscape picture where YouTube has one; otherwise the standard one.
+        if (big && !(p.h > p.w)) {
+            img.addEventListener('error', function onErr() { img.removeEventListener('error', onErr); img.src = fallback; });
+            img.addEventListener('load', function onLoad() {
+                img.removeEventListener('load', onLoad);
+                if (img.naturalWidth && img.naturalWidth <= 120) img.src = fallback; // YouTube's "no picture" placeholder
+            });
+            img.src = 'https://i.ytimg.com/vi/' + p.yt + '/maxresdefault.jpg';
+        } else {
+            img.src = big ? fallback : (p.thumb || fallback);
+        }
+    }
+
+    function playBadge(small) {
+        const b = el('span', 'sdc-play' + (small ? ' is-small' : ''));
+        b.setAttribute('aria-hidden', 'true');
+        return b;
+    }
+
+    function countLabel(photos) {
+        const v = photos.filter(isVideo).length, ph = photos.length - v;
+        const parts = [];
+        if (ph) parts.push(ph + (ph === 1 ? ' photo' : ' photos'));
+        if (v) parts.push(v + (v === 1 ? ' video' : ' videos'));
+        return parts.join(' · ');
+    }
+
     // ---------- tile sizes (columns × rows) ----------
     // 12-column grid on wide screens, 6 on phones. Rows are square cells.
     const SIZES = {
@@ -137,7 +227,7 @@
         const root = el('section', 'sdc-collage');
         if (opts.variant) root.classList.add('sdc-collage--' + opts.variant);
         if (readMono()) root.classList.add('is-mono');
-        root.setAttribute('aria-label', (opts.title ? opts.title + ' – ' : '') + photos.length + (photos.length === 1 ? ' photo' : ' photos'));
+        root.setAttribute('aria-label', (opts.title ? opts.title + ' – ' : '') + countLabel(photos));
 
         const stage = el('div', 'sdc-collage-stage');
         const grid = el('div', 'sdc-collage-grid');
@@ -158,20 +248,26 @@
         const picks = visible.map(() => ({ k: rnd(), dx: Math.round((rnd() - 0.5) * 12), dy: Math.round((rnd() - 0.5) * 12) }));
 
         visible.forEach((p, i) => {
-            const fig = el('figure', 'sdc-collage-tile' + (i === 0 ? ' is-cover' : ''));
+            const video = isVideo(p);
+            const fig = el('figure', 'sdc-collage-tile' + (i === 0 ? ' is-cover' : '') + (video ? ' is-video' : ''));
             const btn = el('button', 'sdc-collage-open');
             btn.type = 'button';
-            btn.setAttribute('aria-label', 'Open photo ' + (i + 1) + (p.caption ? ': ' + p.caption : ''));
+            btn.setAttribute('aria-label', (video ? 'Play video ' : 'Open photo ') + (i + 1) + (p.caption ? ': ' + p.caption : ''));
             const img = el('img');
             img.loading = i < 4 ? 'eager' : 'lazy';
             img.decoding = 'async';
             img.alt = p.caption || '';
-            img.src = p.large || p.url;
-            img.addEventListener('load', function () {
-                // Old single pictures have no stored size – learn it now and relayout once.
-                if (!p.w || !p.h) { p.w = img.naturalWidth; p.h = img.naturalHeight; scheduleLayout(); }
-            });
+            if (video) {
+                videoImg(img, p, true);
+            } else {
+                img.src = p.large || p.url;
+                img.addEventListener('load', function () {
+                    // Old single pictures have no stored size – learn it now and relayout once.
+                    if (!p.w || !p.h) { p.w = img.naturalWidth; p.h = img.naturalHeight; scheduleLayout(); }
+                });
+            }
             btn.appendChild(img);
+            if (video) btn.appendChild(playBadge(false));
             if (i === visible.length - 1 && hidden > 0) {
                 fig.classList.add('has-more');
                 btn.appendChild(el('span', 'sdc-collage-more', '+' + hidden));
@@ -211,7 +307,7 @@
         const head = el('div', 'sdc-collage-head');
         const label = el('div', 'sdc-collage-label');
         if (opts.title) label.appendChild(el('h4', 'sdc-collage-title', opts.title));
-        label.appendChild(el('span', 'sdc-collage-count', photos.length + (photos.length === 1 ? ' photo' : ' photos')));
+        label.appendChild(el('span', 'sdc-collage-count', countLabel(photos)));
         head.appendChild(label);
         const monoBtn = el('button', 'sdc-collage-mono');
         monoBtn.type = 'button';
@@ -313,7 +409,7 @@
             '</div>' +
             '<div class="sdc-viewer-stage">' +
                 '<button type="button" class="sdc-viewer-nav is-prev" aria-label="Previous photo">&#8249;</button>' +
-                '<figure class="sdc-viewer-figure"><img alt=""><figcaption class="sdc-viewer-caption"></figcaption></figure>' +
+                '<figure class="sdc-viewer-figure"><div class="sdc-viewer-video"></div><img alt=""><figcaption class="sdc-viewer-caption"></figcaption></figure>' +
                 '<button type="button" class="sdc-viewer-nav is-next" aria-label="Next photo">&#8250;</button>' +
             '</div>' +
             '<div class="sdc-viewer-strip"></div>';
@@ -369,9 +465,11 @@
             photos.forEach((p, i) => {
                 const b = el('button', 'sdc-viewer-thumb');
                 b.type = 'button';
-                b.setAttribute('aria-label', 'Photo ' + (i + 1));
-                const im = el('img'); im.alt = ''; im.loading = 'lazy'; im.src = p.thumb || p.large || p.url;
+                b.setAttribute('aria-label', (isVideo(p) ? 'Video ' : 'Photo ') + (i + 1));
+                const im = el('img'); im.alt = ''; im.loading = 'lazy';
+                if (isVideo(p)) videoImg(im, p, false); else im.src = p.thumb || p.large || p.url;
                 b.appendChild(im);
+                if (isVideo(p)) b.appendChild(playBadge(true));
                 b.addEventListener('click', () => show(i));
                 strip.appendChild(b);
             });
@@ -390,11 +488,29 @@
         const p = state.photos[state.index];
         const img = viewer.querySelector('.sdc-viewer-figure img');
         const fig = viewer.querySelector('.sdc-viewer-figure');
+        const box = viewer.querySelector('.sdc-viewer-video');
         fig.classList.remove('is-shown');
-        img.onload = () => fig.classList.add('is-shown');
-        img.src = p.url;
-        img.alt = p.caption || ('Photo ' + (state.index + 1));
-        if (img.complete) fig.classList.add('is-shown');
+        box.innerHTML = ''; // stops a video that was playing
+        if (isVideo(p)) {
+            // 6.12: YouTube's privacy-enhanced player, built only from the checked id.
+            img.onload = null;
+            img.removeAttribute('src');
+            fig.classList.add('is-video');
+            box.classList.toggle('is-vertical', p.h > p.w);
+            const fr = el('iframe');
+            fr.src = 'https://www.youtube-nocookie.com/embed/' + p.yt + '?autoplay=1&rel=0&playsinline=1' + (p.start ? '&start=' + parseInt(p.start, 10) : '');
+            fr.title = p.caption || ('Video ' + (state.index + 1));
+            fr.allow = 'autoplay; encrypted-media; picture-in-picture; fullscreen';
+            fr.referrerPolicy = 'strict-origin-when-cross-origin'; // YouTube refuses to play without the site's address
+            box.appendChild(fr);
+            fig.classList.add('is-shown');
+        } else {
+            fig.classList.remove('is-video');
+            img.onload = () => fig.classList.add('is-shown');
+            img.src = p.url;
+            img.alt = p.caption || ('Photo ' + (state.index + 1));
+            if (img.complete) fig.classList.add('is-shown');
+        }
         const cap = viewer.querySelector('.sdc-viewer-caption');
         cap.textContent = p.caption || '';
         cap.style.display = p.caption ? '' : 'none';
@@ -405,7 +521,7 @@
             if (k === state.index && b.scrollIntoView) b.scrollIntoView({ block: 'nearest', inline: 'center', behavior: 'smooth' });
         });
         // Warm up the neighbours
-        [1, -1].forEach(d => { const q = state.photos[(state.index + d + n) % n]; if (q) { const im = new Image(); im.src = q.url; } });
+        [1, -1].forEach(d => { const q = state.photos[(state.index + d + n) % n]; if (q && !isVideo(q)) { const im = new Image(); im.src = q.url; } });
     }
 
     function go(d) { if (state.photos.length > 1) show(state.index + d); }
@@ -414,6 +530,7 @@
         if (!viewer) return;
         viewer.classList.remove('is-open');
         viewer.querySelector('.sdc-viewer-figure img').removeAttribute('src');
+        viewer.querySelector('.sdc-viewer-video').innerHTML = ''; // stops the video
         document.documentElement.classList.remove('sdc-viewer-lock');
         document.removeEventListener('keydown', onKey, true);
     }
@@ -451,7 +568,7 @@
                 const empty = el('button', 'sdc-photo-empty');
                 empty.type = 'button';
                 empty.appendChild(el('strong', null, eopts.emptyTitle || 'Start an album for this day'));
-                empty.appendChild(el('span', null, eopts.emptyText || 'Add one photo or a whole set.'));
+                empty.appendChild(el('span', null, eopts.emptyText || 'Add one photo, a whole set or a YouTube video.'));
                 empty.addEventListener('click', () => {
                     if (eopts.onAdd) { eopts.onAdd(); return; }
                     const b = document.getElementById('sdc-upload-btn'); if (b) b.click();
@@ -464,20 +581,23 @@
                 tile.draggable = true;
                 tile.dataset.index = i;
 
+                const video = isVideo(p);
                 const frame = el('div', 'sdc-photo-frame');
-                const img = el('img'); img.alt = ''; img.src = p.thumb || p.large || p.url; img.draggable = false;
+                const img = el('img'); img.alt = ''; img.draggable = false;
+                if (video) videoImg(img, p, false); else img.src = p.thumb || p.large || p.url;
                 frame.appendChild(img);
+                if (video) frame.appendChild(playBadge(true));
                 if (i === 0) frame.appendChild(el('span', 'sdc-photo-badge', 'Cover'));
 
                 const tools = el('div', 'sdc-photo-tools');
                 if (i > 0) {
                     const cover = el('button', 'sdc-photo-tool', '★');
-                    cover.type = 'button'; cover.title = 'Make this the cover'; cover.setAttribute('aria-label', 'Make photo ' + (i + 1) + ' the cover');
+                    cover.type = 'button'; cover.title = 'Make this the cover'; cover.setAttribute('aria-label', 'Make ' + (video ? 'video ' : 'photo ') + (i + 1) + ' the cover');
                     cover.addEventListener('click', () => { photos.unshift(photos.splice(i, 1)[0]); render(); sync(true); });
                     tools.appendChild(cover);
                 }
                 const del = el('button', 'sdc-photo-tool is-remove', '×');
-                del.type = 'button'; del.title = eopts.removeTitle || 'Remove from this day'; del.setAttribute('aria-label', 'Remove photo ' + (i + 1));
+                del.type = 'button'; del.title = eopts.removeTitle || 'Remove from this day'; del.setAttribute('aria-label', 'Remove ' + (video ? 'video ' : 'photo ') + (i + 1));
                 del.addEventListener('click', () => { photos.splice(i, 1); render(); sync(true); });
                 tools.appendChild(del);
                 frame.appendChild(tools);
@@ -485,7 +605,7 @@
 
                 const cap = el('input', 'sdc-photo-caption');
                 cap.type = 'text'; cap.maxLength = 300; cap.placeholder = 'Caption'; cap.value = p.caption || '';
-                cap.setAttribute('aria-label', 'Caption for photo ' + (i + 1));
+                cap.setAttribute('aria-label', 'Caption for ' + (video ? 'video ' : 'photo ') + (i + 1));
                 cap.addEventListener('input', () => { p.caption = cap.value; sync(true); });
                 tile.appendChild(cap);
 
@@ -511,9 +631,42 @@
             });
         }
 
+        // 6.12: "Paste a YouTube link" under the photo buttons.
+        const status = el('span', 'sdc-video-msg');
+        status.setAttribute('role', 'status');
+        function addVideo(text) {
+            const v = parseYouTube(text);
+            if (!v) { status.textContent = 'That doesn’t look like a YouTube link.'; return false; }
+            if (photos.some(p => p.yt === v.id)) { status.textContent = 'That video is already in the album.'; return false; }
+            photos.push(videoItem(v));
+            status.textContent = '';
+            render(); sync(true);
+            return true;
+        }
+        const foot = grid.parentNode ? grid.parentNode.querySelector('.sdc-album-editor-foot') : null;
+        if (foot) {
+            const row = el('div', 'sdc-video-add');
+            const input = el('input', 'sdc-video-input');
+            input.type = 'url';
+            input.placeholder = 'Paste a YouTube link';
+            input.setAttribute('aria-label', 'YouTube link');
+            input.autocomplete = 'off';
+            const add = el('button', 'button sdc-video-btn', '▶ Add video');
+            add.type = 'button';
+            const go = () => { if (addVideo(input.value)) input.value = ''; else input.focus(); };
+            add.addEventListener('click', go);
+            input.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); go(); } });
+            input.addEventListener('input', () => { status.textContent = ''; });
+            row.appendChild(input);
+            row.appendChild(add);
+            row.appendChild(status);
+            foot.parentNode.insertBefore(row, foot.nextSibling);
+        }
+
         return {
-            set(list) { photos = Array.isArray(list) ? list.map(p => Object.assign({}, p)) : []; render(); sync(false); },
+            set(list) { photos = Array.isArray(list) ? list.map(p => Object.assign({}, p)) : []; status.textContent = ''; render(); sync(false); },
             get() { return photos.slice(); },
+            addVideo: addVideo,
             addAttachments(attachments) {
                 const have = new Set(photos.map(p => p.url));
                 attachments.forEach(a => { const p = fromAttachment(a); if (p.url && !have.has(p.url)) { photos.push(p); have.add(p.url); } });
@@ -590,5 +743,5 @@
         document.removeEventListener('keydown', onAlbumKey, true);
     }
 
-    window.sdcAlbum = { renderCollage: renderCollage, openViewer: openViewer, closeViewer: closeViewer, openAlbum: openAlbum, closeAlbum: closeAlbum, createEditor: createEditor };
+    window.sdcAlbum = { renderCollage: renderCollage, openViewer: openViewer, closeViewer: closeViewer, openAlbum: openAlbum, closeAlbum: closeAlbum, createEditor: createEditor, parseYouTube: parseYouTube, isVideo: isVideo };
 })();
