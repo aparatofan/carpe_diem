@@ -808,6 +808,36 @@ body.sdc-sol-active { overflow: hidden; }
 .sdc-collage-tile:hover img { transform: scale(1.03); }
 .sdc-collage.is-mono .sdc-collage-open img { filter: grayscale(1) contrast(1.08) brightness(1.02); }
 .sdc-collage.is-mono .sdc-collage-tile:hover img { filter: none; }
+.sdc-collage-tile.is-video .sdc-collage-open { cursor: pointer; }
+
+/* ▶ badge on YouTube videos (6.12) – collage, viewer strip, editor, holiday/event thumbnails */
+.sdc-play {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 54px;
+    height: 54px;
+    transform: translate(-50%, -50%);
+    border-radius: 50%;
+    background: rgba(20,20,19,.62);
+    box-shadow: 0 0 0 2px rgba(255,255,255,.85);
+    pointer-events: none;
+    transition: background-color .2s ease, transform .2s ease;
+}
+.sdc-play::after {
+    content: '';
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    transform: translate(-35%, -50%);
+    border-style: solid;
+    border-width: 10px 0 10px 17px;
+    border-color: transparent transparent transparent #fff;
+}
+.sdc-play.is-small { width: 24px; height: 24px; box-shadow: 0 0 0 1.5px rgba(255,255,255,.85); }
+.sdc-play.is-small::after { border-width: 5px 0 5px 8px; }
+.sdc-collage-tile.is-video:hover .sdc-play { background: #c4302b; transform: translate(-50%, -50%) scale(1.06); }
+.sdc-viewer-strip .sdc-viewer-thumb { position: relative; } /* after the thumb's own `all: unset` */
 .sdc-collage-more {
     position: absolute;
     inset: 0;
@@ -1056,6 +1086,20 @@ html.sdc-viewer-lock, html.sdc-viewer-lock body { overflow: hidden; }
     box-shadow: 0 20px 60px rgba(0,0,0,.5);
 }
 .sdc-viewer.is-single .sdc-viewer-figure img { max-height: calc(100vh - 190px); }
+/* YouTube player in the viewer (6.12) – as big as the photo area allows, 16:9 (or 9:16 for Shorts) */
+.sdc-viewer-video {
+    display: none;
+    width: min(calc(100vw - 140px), calc((100vh - 270px) * 16 / 9));
+    aspect-ratio: 16 / 9;
+    background: #000;
+    box-shadow: 0 20px 60px rgba(0,0,0,.5);
+}
+.sdc-viewer-video.is-vertical { width: min(calc(100vw - 140px), calc((100vh - 270px) * 9 / 16)); aspect-ratio: 9 / 16; }
+.sdc-viewer.is-single .sdc-viewer-video { width: min(calc(100vw - 140px), calc((100vh - 190px) * 16 / 9)); }
+.sdc-viewer.is-single .sdc-viewer-video.is-vertical { width: min(calc(100vw - 140px), calc((100vh - 190px) * 9 / 16)); }
+.sdc-viewer-video iframe { display: block; width: 100%; height: 100%; border: 0; }
+.sdc-viewer-figure.is-video .sdc-viewer-video { display: block; }
+.sdc-viewer-figure.is-video img { display: none; }
 .sdc-viewer-caption {
     margin-top: 14px;
     max-width: 680px;
@@ -1108,6 +1152,8 @@ html.sdc-viewer-lock, html.sdc-viewer-lock body { overflow: hidden; }
 @media (max-width: 600px) {
     .sdc-viewer-stage { padding: 16px 12px; }
     .sdc-viewer-nav { display: none; }
+    .sdc-viewer-video { width: min(calc(100vw - 24px), calc((100vh - 270px) * 16 / 9)); }
+    .sdc-viewer-video.is-vertical { width: min(calc(100vw - 24px), calc((100vh - 270px) * 9 / 16)); }
     .sdc-viewer-top { grid-template-columns: 1fr auto; }
     .sdc-viewer-date { display: none; }
 }
@@ -1211,6 +1257,19 @@ html.sdc-viewer-lock, html.sdc-viewer-lock body { overflow: hidden; }
 .sdc-photo-empty:hover { border-color: var(--sdc-accent); background: #fff; }
 .sdc-album-editor-foot { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin-top: 12px; }
 .sdc-album-hint { color: var(--sdc-ink-soft); font-size: .85rem; }
+/* "Paste a YouTube link" row under the photo buttons (6.12) */
+.sdc-video-add { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 10px; }
+.sdc-video-input {
+    flex: 1 1 260px;
+    min-width: 0;
+    padding: 6px 10px !important;
+    border: 1px solid #d6d3cb !important;
+    border-radius: 6px !important;
+    background: #fff !important;
+    font-size: .9rem !important;
+}
+.sdc-video-msg { color: #b32d2e; font-size: .85rem; }
+.sdc-video-msg:empty { display: none; }
 
 /* ===================================================================
    Text editor (6.8) – Quill 2, the same editor as TBT Notes.

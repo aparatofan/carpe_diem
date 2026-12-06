@@ -6,7 +6,7 @@ Private calendar project (WordPress plugin, shortcode `[daily_calendar]`).
 - simple-daily-calendar.php – main PHP file
 - includes/sdc-sol.php – Sol (OpenAI chat): conversation loop, read-only data tools, chat storage
 - assets/sdc-script.js – calendar JavaScript
-- assets/sdc-album.js – photo albums: collage, full-screen viewer, photo manager (6.6)
+- assets/sdc-album.js – photo albums: collage, full-screen viewer, photo manager (6.6), YouTube videos (6.12)
 - assets/sdc-lock.js – PIN lock screen + auto-lock
 - assets/sdc-sol.js – Sol chat panel
 - assets/sdc-style.css – CSS
@@ -148,3 +148,21 @@ After uploading the files, open any wp-admin page once so the two chat tables ar
   text first, or pick a colour with nothing selected to type in that colour.
 - Highlights are stored as `<span class="sdc-hl-yellow">…</span>`. Old entries open unchanged:
   bold, italic, lists, links, headings and quotes are kept; pasted colours and fonts are dropped.
+
+## YouTube videos in albums (6.12)
+Day, holiday and event albums can hold YouTube videos alongside the photos.
+
+- **Adding:** in the 📷 Photos box, paste a YouTube link into *Paste a YouTube link* and press
+  *▶ Add video* (or Enter). Works with watch, youtu.be, Shorts, live and embed links; a start time
+  in the link (`t=90`, `t=1m30s`) is kept. Videos reorder, become the cover (★), get a caption and
+  are removed (×) exactly like photos.
+- **Collage:** the video sits among the photos as its YouTube thumbnail with a ▶ badge; the header
+  counts them separately (“3 photos · 1 video”).
+- **Viewer:** a video plays right there in YouTube's privacy-enhanced player (youtube-nocookie.com),
+  16:9 – or upright for Shorts. Moving to another photo or closing the viewer stops it.
+- **Storage:** the same `photos` JSON, with `yt` (the 11-character video id) and `start`. The server
+  keeps only a valid id and rebuilds the link and thumbnail addresses from it. Video captions reach
+  Sol marked “(video)”. No database change.
+- Thumbnails load from i.ytimg.com without sending the page's address; the video itself only loads
+  from YouTube when you press play.
+
