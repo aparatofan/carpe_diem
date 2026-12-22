@@ -1,8 +1,8 @@
 <?php
 /**
  * Plugin Name: Simple Daily Calendar with Popups
- * Description: Second Brain Tracker: Books, Films & Series Tracking (Version 6.12 – PIN lock, writing mode, Sol, habits, photo & YouTube albums for days, holidays and events).
- * Version: 6.12.0
+ * Description: Second Brain Tracker: Books, Films & Series Tracking (Version 6.13 – PIN lock, writing mode, Sol, habits, photo & YouTube albums, trip calendars).
+ * Version: 6.13.0
  * Author: AI Assistant
  */
 
@@ -12,9 +12,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 class SimpleDailyCalendar {
 
-	const VERSION = '6.12.0';
+	const VERSION = '6.13.0';
 	// Bump when the database tables change; existing sites are upgraded automatically.
-	const DB_VERSION = '6.11';
+	const DB_VERSION = '6.13';
 	const OPT_DB_VERSION = 'sdc_db_version';
 
 	// --- PIN LOCK SETTINGS ---
@@ -91,7 +91,14 @@ class SimpleDailyCalendar {
 		// Sol – coach / mentor chat (OpenAI)
 		require_once plugin_dir_path( __FILE__ ) . 'includes/sdc-sol.php';
 		$this->sol = new SDC_Sol( $this );
+
+		// Trip calendars – [trip_calendar] (6.13)
+		require_once plugin_dir_path( __FILE__ ) . 'includes/sdc-trips.php';
+		$this->trips = new SDC_Trips( $this );
 	}
+
+	/** @var SDC_Trips */
+	public $trips;
 
 	/** @var SDC_Sol */
 	public $sol;
@@ -138,7 +145,7 @@ class SimpleDailyCalendar {
 	}
 
 	/** Only the owner — no matter what role anyone else has. */
-	private function can_use_calendar() {
+	public function can_use_calendar() {
 		if ( ! is_user_logged_in() ) {
 			return false;
 		}
@@ -303,7 +310,7 @@ class SimpleDailyCalendar {
 	const MAX_PHOTOS_PER_DAY = 60;
 
 	/** Accepts a JSON string or an array from the browser; returns a clean list. */
-	private function clean_photos( $raw ) {
+	public function clean_photos( $raw ) {
 		if ( is_string( $raw ) ) {
 			if ( strlen( $raw ) > 524288 ) return array();
 			$raw = json_decode( $raw, true );
@@ -353,7 +360,7 @@ class SimpleDailyCalendar {
 	}
 
 	/** The photos of a content row; a pre-6.6 single image becomes a one-photo album. */
-	private function photos_for_row( $row ) {
+	public function photos_for_row( $row ) {
 		if ( ! is_array( $row ) ) return array();
 		$photos = ! empty( $row['photos'] ) ? $this->clean_photos( (string) $row['photos'] ) : array();
 		if ( empty( $photos ) && ! empty( $row['image_url'] ) ) {
@@ -712,6 +719,7 @@ class SimpleDailyCalendar {
 		foreach ( $this->sol->create_tables_sql( $charset_collate ) as $sql ) {
 			dbDelta( $sql );
 		}
+		dbDelta( $this->trips->create_table_sql( $charset_collate ) );
 	}
 
 	/**
@@ -747,6 +755,11 @@ class SimpleDailyCalendar {
 				$all_there = false;
 			}
 		}
+		// 6.13: trip calendars.
+		$trips = $this->trips->table_name();
+		if ( $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $trips ) ) !== $trips ) {
+			$all_there = false;
+		}
 		if ( $all_there ) {
 			update_option( self::OPT_DB_VERSION, self::DB_VERSION, false );
 		}
@@ -778,7 +791,8 @@ class SimpleDailyCalendar {
 			wp_enqueue_style( 'sdc-style', plugin_dir_url( __FILE__ ) . 'assets/sdc-style.css', array( 'sdc-fonts', 'sdc-quill' ), self::VERSION );
 			wp_enqueue_script( 'sdc-lock', plugin_dir_url( __FILE__ ) . 'assets/sdc-lock.js', array( 'jquery' ), self::VERSION, true );
 			wp_enqueue_script( 'sdc-album', plugin_dir_url( __FILE__ ) . 'assets/sdc-album.js', array(), self::VERSION, true );
-			wp_enqueue_script( 'sdc-script', plugin_dir_url( __FILE__ ) . 'assets/sdc-script.js', array( 'jquery', 'fullcalendar-js', 'sdc-quill', 'sdc-lock', 'sdc-album' ), self::VERSION, true );
+			wp_enqueue_script( 'sdc-editor', plugin_dir_url( __FILE__ ) . 'assets/sdc-editor.js', array( 'sdc-quill' ), self::VERSION, true );
+			wp_enqueue_script( 'sdc-script', plugin_dir_url( __FILE__ ) . 'assets/sdc-script.js', array( 'jquery', 'fullcalendar-js', 'sdc-editor', 'sdc-lock', 'sdc-album' ), self::VERSION, true );
 			wp_enqueue_script( 'sdc-sol', plugin_dir_url( __FILE__ ) . 'assets/sdc-sol.js', array( 'jquery', 'sdc-lock' ), self::VERSION, true );
 
 			// Calendar data is NOT embedded in the page any more – it is only
