@@ -183,7 +183,8 @@ One shortcode = one trip, so a new adventure only needs a new page:
 - **public** (optional) – `yes` lets everyone read the trip. Without it only the owner sees it.
   Only the owner can ever edit; visitors don't even receive the editor.
 - **Month view:** a round cover photo = album, 📝 = story. 📝 opens the day at the story.
-- **On phones** (6.13.1) the month runs edge to edge, past the theme's side margins; 📝 becomes a badge on the photo.
+- **On phones** (6.13.1) the page opens as a list of the days that have content (cover, title, start of the
+  story), with a *List / Calendar* switch. The month runs edge to edge, past the theme's side margins; 📝 becomes a badge on the photo.
 - **Editing:** log in, click a day. No PIN: a trip is separate from the private calendar (own table
   `wp_daily_calendar_trips`, own endpoint), and Sol doesn't read it. Unsaved changes trigger a warning.
 - **Visitors** step with *Previous* / *Next* through the days that have content.

@@ -31,6 +31,43 @@
 .sdc-trip-pic:hover, .sdc-trip-pen:hover { transform: scale(1.12); }
 .sdc-trip-pic:focus-visible, .sdc-trip-pen:focus-visible, .sdc-trip-dot:focus-visible { outline: 2px solid #0856c9; outline-offset: 4px; }
 
+/* --- List of days (phones only, 6.13.1) --- */
+.sdc-trip-switch, .sdc-trip-list { display: none; }
+@media (max-width: 700px) {
+    .sdc-trip-switch { display: flex; width: max-content; margin: 12px auto; border: 1px solid #c9c5bb; border-radius: 999px; overflow: hidden; }
+    .sdc-trip-switch button { all: unset; cursor: pointer; padding: 9px 20px; font: 400 14px/1 var(--sdc-display); letter-spacing: .1em; text-transform: uppercase; color: var(--sdc-ink-soft); }
+    .sdc-trip-switch button[aria-pressed="true"] { background: var(--sdc-ink); color: #fff; }
+    .sdc-trip-switch button:focus-visible { outline: 2px solid #0856c9; outline-offset: -3px; }
+    .sdc-trip.is-list .sdc-trip-calendar { display: none; }
+    .sdc-trip.is-list .sdc-trip-list { display: flex; flex-direction: column; gap: 18px; padding: 6px 14px 24px; }
+}
+.sdc-trip-card {
+    all: unset;
+    box-sizing: border-box;
+    display: block;
+    width: 100%;
+    cursor: pointer;
+    overflow: hidden;
+    border-radius: 14px;
+    background: var(--sdc-paper);
+    color: var(--sdc-ink);
+}
+.sdc-trip-card:focus-visible { outline: 2px solid #0856c9; outline-offset: 3px; }
+.sdc-trip-card-pic { position: relative; display: block; aspect-ratio: 4 / 3; background: #cfcdc7; }
+.sdc-trip-card-pic img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.sdc-trip-card-count { position: absolute; right: 10px; bottom: 10px; padding: 5px 9px; border-radius: 999px; background: rgba(20,20,19,.65); color: #fff; font: 400 13px/1 var(--sdc-display); }
+.sdc-trip-card-text { display: flex; flex-direction: column; gap: 7px; padding: 14px 16px 17px; }
+.sdc-trip-card-date { font: 400 13px/1.2 var(--sdc-display); letter-spacing: .12em; text-transform: uppercase; color: var(--sdc-ink-soft); }
+.sdc-trip-card-title { font: italic 400 1.5rem/1.2 var(--sdc-serif); }
+.sdc-trip-card-story {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+    overflow: hidden;
+    font: 400 1rem/1.55 'Roboto Slab', Georgia, serif;
+    color: #333;
+}
+
 /* --- Day window --- */
 html.sdc-trip-open { overflow: hidden; }
 /* The media library opens from this window, so it has to sit above it. */

@@ -2,6 +2,7 @@
  * Carpe Diem – trip calendars (6.13): [trip_calendar trip="…"]
  *
  * Month view: a round cover photo for days with an album, 📝 for days with a story.
+ * On phones: a list of the days, with a List / Calendar switch (6.13.1).
  * Day window: title, collage (sdc-album.js) and story. Only the owner gets the editor.
  * The data comes with the page in data-trip; there is no PIN and no private data here.
  */
@@ -83,6 +84,57 @@
             if (day.story) mark('sdc-trip-pen', 'Read the story').textContent = '📝';
             if (!cover && !day.story) mark('sdc-trip-dot', day.title);
             return row;
+        }
+
+        // ---------- list of days (phones; the stylesheet hides it on wider screens) ----------
+        const calendarEl = root.querySelector('.sdc-trip-calendar');
+        const list = el('div', 'sdc-trip-list');
+        const toggle = el('div', 'sdc-trip-switch');
+        const listBtn = button('', 'List', () => showList(true));
+        const monthBtn = button('', 'Calendar', () => showList(false));
+        toggle.append(listBtn, monthBtn);
+        calendarEl.before(toggle, list);
+
+        function showList(on) {
+            root.classList.toggle('is-list', on);
+            listBtn.setAttribute('aria-pressed', on ? 'true' : 'false');
+            monthBtn.setAttribute('aria-pressed', on ? 'false' : 'true');
+            if (!on) calendar.updateSize(); // it could not measure itself while hidden
+        }
+
+        // The story as plain text; a parsed document never runs or loads anything.
+        function plainText(html) {
+            const doc = new DOMParser().parseFromString(html.replace(/<(\/p|\/li|\/h\d|br)[^>]*>/gi, ' $&'), 'text/html');
+            return doc.body.textContent.replace(/\s+/g, ' ').trim();
+        }
+
+        function renderList() {
+            list.innerHTML = '';
+            filled().forEach(date => {
+                const day = days[date];
+                const card = button('sdc-trip-card', undefined, () => openDay(date));
+                const cover = day.photos[0];
+                if (cover) {
+                    const pic = el('span', 'sdc-trip-card-pic');
+                    const img = el('img');
+                    if (cover.yt) img.referrerPolicy = 'no-referrer';
+                    img.alt = '';
+                    img.loading = 'lazy';
+                    img.src = cover.large || cover.url;
+                    pic.appendChild(img);
+                    if (cover.yt) pic.appendChild(el('span', 'sdc-play'));
+                    if (day.photos.length > 1) pic.appendChild(el('span', 'sdc-trip-card-count', '+' + (day.photos.length - 1)));
+                    card.appendChild(pic);
+                }
+                const text = el('span', 'sdc-trip-card-text');
+                const nth = cfg.start && date >= cfg.start && (!cfg.end || date <= cfg.end)
+                    ? 'Day ' + (Math.round((new Date(date + 'T12:00:00Z') - new Date(cfg.start + 'T12:00:00Z')) / 86400000) + 1) + ' · ' : '';
+                text.appendChild(el('span', 'sdc-trip-card-date', nth + new Date(date + 'T12:00:00').toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'long' })));
+                if (day.title) text.appendChild(el('span', 'sdc-trip-card-title', day.title));
+                if (day.story) text.appendChild(el('span', 'sdc-trip-card-story', plainText(day.story).slice(0, 400)));
+                card.appendChild(text);
+                list.appendChild(card);
+            });
         }
 
         // ---------- day window ----------
@@ -272,6 +324,7 @@
                     setDays(res.data.days);
                     calendar.removeAllEvents();
                     calendar.addEventSource(events());
+                    renderList();
                     const kept = days[date] ? days[date].photos.length : 0;
                     if (kept < sent.length) window.alert('Only the first ' + kept + ' photos were saved – that is the most one day can hold.');
                     if (editing !== form) return; // moved to another day meanwhile
@@ -318,6 +371,8 @@
 
         fitPhone();
         calendar.render();
+        renderList();
+        showList(filled().length > 0); // an empty trip starts on the calendar, where days are added
     }
 
     function init() { document.querySelectorAll('.sdc-trip[data-trip]').forEach(startTrip); }
