@@ -1,0 +1,79 @@
+/* Carpe Diem – trip calendars (6.13). Loaded after sdc-style.css, which holds the
+   album, viewer, editor and window styles shared with the private calendar. */
+
+.sdc-trip-calendar { max-width: 95%; margin: 20px auto; font-family: sans-serif; }
+.sdc-trip-note { max-width: 95%; margin: 10px auto; font-size: .9em; color: #646970; text-align: center; }
+.sdc-trip-closed { text-align: center; color: #646970; margin: 40px auto; }
+
+/* --- Month view --- */
+.sdc-trip-calendar.fc a { color: inherit; text-decoration: none; }
+.sdc-trip-calendar .fc-daygrid-day-frame { min-height: 104px; }
+.sdc-trip-calendar .sdc-trip-event { background: none; border: 0; box-shadow: none; }
+.sdc-trip-calendar .sdc-trip-event:hover { background: none; }
+.sdc-trip-calendar .sdc-trip-outside { background: #f6f5f2; }
+.sdc-trip-marks { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 8px; padding: 2px; }
+.sdc-trip-pic, .sdc-trip-pen, .sdc-trip-dot {
+    all: unset;
+    cursor: pointer;
+    border-radius: 50%;
+    transition: transform .15s ease;
+}
+.sdc-trip-pic img {
+    display: block;
+    width: 52px;
+    height: 52px;
+    border-radius: 50%;
+    object-fit: cover;
+    box-shadow: 0 0 0 2px #fff, 0 0 0 3.5px var(--sdc-accent);
+}
+.sdc-trip-pen { font-size: 24px; line-height: 1; }
+.sdc-trip-dot { width: 12px; height: 12px; background: var(--sdc-accent); }
+.sdc-trip-pic:hover, .sdc-trip-pen:hover { transform: scale(1.12); }
+.sdc-trip-pic:focus-visible, .sdc-trip-pen:focus-visible, .sdc-trip-dot:focus-visible { outline: 2px solid #0856c9; outline-offset: 4px; }
+
+/* --- Day window --- */
+html.sdc-trip-open { overflow: hidden; }
+/* The media library opens from this window, so it has to sit above it. */
+html.sdc-trip-open .media-modal-backdrop { z-index: 10000001; }
+html.sdc-trip-open .media-modal { z-index: 10000002; }
+.sdc-trip-pop:focus { outline: none; }
+.sdc-trip-pop .sdc-modal-content { margin: 90px auto; max-height: calc(100vh - 120px); }
+.sdc-trip-pop .sdc-trip-pop-title {
+    margin: 0;
+    padding: 0;
+    color: #fff;
+    font: 400 32px/1.2 var(--sdc-serif);
+}
+.sdc-trip-pop .sdc-modal-topbar .button:disabled { opacity: .4; cursor: default; }
+.sdc-trip-save { min-width: 96px; text-align: center; }
+.sdc-trip-pop .sdc-modal-actions .sdc-trip-save.is-saved { background: #16a34a !important; color: #fff !important; border-color: #16a34a !important; }
+.sdc-trip-body { padding: 20px; }
+.sdc-trip-album { margin-bottom: 28px; }
+.sdc-trip-empty { text-align: center; color: #646970; padding: 30px 0; }
+.sdc-trip-day-title { max-width: 70ch; margin: 10px auto 18px; font: italic 400 2rem/1.2 var(--sdc-serif); color: var(--sdc-ink); }
+.sdc-trip-story {
+    max-width: 70ch;
+    margin: 0 auto 20px;
+    font-family: 'Roboto Slab', Georgia, serif;
+    font-size: 1.1rem;
+    line-height: 1.7;
+    color: #222;
+    overflow-wrap: break-word;
+}
+.sdc-trip-story p { margin: 0; }
+.sdc-trip-story-editor label { font-weight: bold; }
+.sdc-trip-story-editor .ql-editor { min-height: 260px; }
+
+@media (max-width: 700px) {
+    .sdc-trip-calendar { max-width: 100%; }
+    .sdc-trip-calendar .fc-toolbar-title { font-size: 1.2em; }
+    .sdc-trip-calendar .fc-daygrid-day-frame { min-height: 84px; }
+    .sdc-trip-marks { flex-direction: column; gap: 5px; padding: 0; }
+    .sdc-trip-pic img { width: 32px; height: 32px; }
+    .sdc-trip-pen { font-size: 19px; }
+    .sdc-trip-pop .sdc-modal-content { margin: 16px auto; max-width: calc(100vw - 16px); max-height: calc(100vh - 32px); }
+    .sdc-trip-pop .sdc-modal-topbar { flex-direction: column; align-items: flex-start; gap: 10px; padding: 12px; }
+    .sdc-trip-pop .sdc-trip-pop-title { font-size: 21px; }
+    .sdc-trip-pop .sdc-modal-topbar .sdc-modal-actions .button { padding: 7px 11px !important; font-size: 14px !important; }
+    .sdc-trip-body { padding: 12px; }
+}

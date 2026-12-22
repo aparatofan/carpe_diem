@@ -7,6 +7,8 @@ Private calendar project (WordPress plugin, shortcode `[daily_calendar]`).
 - includes/sdc-sol.php – Sol (OpenAI chat): conversation loop, read-only data tools, chat storage
 - assets/sdc-script.js – calendar JavaScript
 - assets/sdc-album.js – photo albums: collage, full-screen viewer, photo manager (6.6), YouTube videos (6.12)
+- includes/sdc-trips.php, assets/sdc-trip.js, assets/sdc-trip.css – trip calendars, shortcode `[trip_calendar]` (6.13)
+- assets/sdc-editor.js – the text editor, shared by both calendars (6.13)
 - assets/sdc-lock.js – PIN lock screen + auto-lock
 - assets/sdc-sol.js – Sol chat panel
 - assets/sdc-style.css – CSS
@@ -166,3 +168,22 @@ Day, holiday and event albums can hold YouTube videos alongside the photos.
 - Thumbnails load from i.ytimg.com without sending the page's address; the video itself only loads
   from YouTube when you press play.
 
+## Trip calendars (6.13)
+A travel journal on its own page: each day holds an album (photos, YouTube videos) and a story.
+One shortcode = one trip, so a new adventure only needs a new page:
+
+```
+[trip_calendar trip="chile-grand-tour" start="2027-01-10" end="2027-02-02" public="yes"]
+```
+
+- **trip** – the trip's name in the database. Keep it the same, or the days seem to disappear
+  (they come back when the old name is restored).
+- **start / end** (optional) – the calendar opens on the start month and days outside the trip are
+  shaded. Without them it opens on the first day that has something in it.
+- **public** (optional) – `yes` lets everyone read the trip. Without it only the owner sees it.
+  Only the owner can ever edit; visitors don't even receive the editor.
+- **Month view:** a round cover photo = album, 📝 = story. 📝 opens the day at the story.
+- **Editing:** log in, click a day. No PIN: a trip is separate from the private calendar (own table
+  `wp_daily_calendar_trips`, own endpoint), and Sol doesn't read it. Unsaved changes trigger a warning.
+- **Visitors** step with *Previous* / *Next* through the days that have content.
+- If a page-cache plugin is active, clear its cache after editing a public trip.

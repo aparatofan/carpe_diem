@@ -733,6 +733,7 @@ body.sdc-sol-active { overflow: hidden; }
    Month-view cover thumbnail · magazine collage · full-screen viewer · photo manager
    ========================================================= */
 #sdc-app,
+.sdc-trip,    /* trip calendars (6.13): the calendar and its day window */
 .sdc-viewer { /* the viewer sits on <body> (6.9.2), outside #sdc-app, so it needs the palette too */
     --sdc-paper: #e8e7e3;
     --sdc-ink: #1b1b1a;
