@@ -6,7 +6,7 @@
 .sdc-trip-closed { text-align: center; color: #646970; margin: 40px auto; }
 
 /* --- Month view --- */
-.sdc-trip-calendar .fc a { color: inherit; text-decoration: none; }
+.sdc-trip-calendar.fc a { color: inherit; text-decoration: none; }
 .sdc-trip-calendar .fc-daygrid-day-frame { min-height: 104px; }
 .sdc-trip-calendar .sdc-trip-event { background: none; border: 0; box-shadow: none; }
 .sdc-trip-calendar .sdc-trip-event:hover { background: none; }
