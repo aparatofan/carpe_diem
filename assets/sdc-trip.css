@@ -65,12 +65,34 @@ html.sdc-trip-open .media-modal { z-index: 10000002; }
 .sdc-trip-story-editor .ql-editor { min-height: 260px; }
 
 @media (max-width: 700px) {
-    .sdc-trip-calendar { max-width: 100%; }
-    .sdc-trip-calendar .fc-toolbar-title { font-size: 1.2em; }
-    .sdc-trip-calendar .fc-daygrid-day-frame { min-height: 84px; }
-    .sdc-trip-marks { flex-direction: column; gap: 5px; padding: 0; }
-    .sdc-trip-pic img { width: 32px; height: 32px; }
-    .sdc-trip-pen { font-size: 19px; }
+    /* Edge to edge (sdc-trip.js sets the width): every pixel goes to the seven days. */
+    .sdc-trip-calendar { max-width: 100%; margin: 12px 0; }
+    .sdc-trip-calendar.fc .fc-toolbar { padding: 0 12px; margin-bottom: 12px; }
+    .sdc-trip-calendar.fc .fc-toolbar-title { font-size: 1.3em; }
+    .sdc-trip-calendar.fc .fc-scrollgrid { border-left: 0; }
+    .sdc-trip-calendar.fc .fc-scrollgrid td:last-child, .sdc-trip-calendar.fc .fc-scrollgrid th:last-child { border-right: 0; }
+    .sdc-trip-calendar.fc .fc-col-header-cell-cushion { font-size: 12px; padding: 6px 0; }
+    .sdc-trip-calendar.fc .fc-daygrid-day-top { justify-content: center; }
+    .sdc-trip-calendar.fc .fc-daygrid-day-number { font-size: 13px; line-height: 1; padding: 6px 0 4px; }
+    .sdc-trip-calendar.fc .fc-daygrid-day-frame { min-height: 80px; }
+    .sdc-trip-calendar.fc .fc-daygrid-day-events { margin: 0; min-height: 0; }
+    .sdc-trip-calendar.fc .fc-daygrid-event { margin: 0; padding: 0; }
+    .sdc-trip-calendar.fc .fc-daygrid-day-bottom { display: none; }
+    .sdc-trip-marks { position: relative; width: 44px; max-width: 100%; min-height: 44px; margin: 0 auto; padding: 2px 0 0; }
+    .sdc-trip-pic img { width: 42px; height: 42px; }
+    .sdc-trip-pen { font-size: 26px; }
+    /* Photos and a story: the 📝 sits on the photo's edge instead of under it. */
+    .sdc-trip-pic + .sdc-trip-pen {
+        position: absolute;
+        right: -5px;
+        bottom: -5px;
+        width: 22px;
+        font-size: 13px;
+        line-height: 22px;
+        text-align: center;
+        background: #fff;
+        box-shadow: 0 1px 3px rgba(0,0,0,.35);
+    }
     .sdc-trip-pop .sdc-modal-content { margin: 16px auto; max-width: calc(100vw - 16px); max-height: calc(100vh - 32px); }
     .sdc-trip-pop .sdc-modal-topbar { flex-direction: column; align-items: flex-start; gap: 10px; padding: 12px; }
     .sdc-trip-pop .sdc-trip-pop-title { font-size: 21px; }

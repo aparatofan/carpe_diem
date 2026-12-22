@@ -286,6 +286,37 @@
                 });
         }
 
+        // On phones the calendar runs edge to edge, whatever side margins the theme gives the page (6.13.1).
+        const phone = window.matchMedia('(max-width: 700px)');
+        function fitPhone() {
+            ['margin-left', 'width', 'max-width'].forEach(k => root.style.removeProperty(k));
+            if (!phone.matches) return;
+            let left = 0, right = document.documentElement.clientWidth;
+            // A box that cuts off its overflow is as far as we can go.
+            for (let n = root.parentElement; n && n !== document.body; n = n.parentElement) {
+                if (getComputedStyle(n).overflowX === 'visible') continue;
+                const b = n.getBoundingClientRect();
+                left = Math.max(left, b.left);
+                right = Math.min(right, b.right);
+            }
+            const own = root.getBoundingClientRect();
+            if (right - left <= own.width) return;
+            // "important", because block themes centre page content with !important margins.
+            const set = (k, v) => root.style.setProperty(k, v, 'important');
+            set('max-width', 'none');
+            set('width', (right - left) + 'px');
+            set('margin-left', '0px');
+            set('margin-left', (left - root.getBoundingClientRect().left) + 'px');
+        }
+        let lastWidth = window.innerWidth;
+        window.addEventListener('resize', () => {
+            if (window.innerWidth === lastWidth) return; // the address bar sliding away is not a real resize
+            lastWidth = window.innerWidth;
+            fitPhone();
+            calendar.updateSize();
+        });
+
+        fitPhone();
         calendar.render();
     }
 

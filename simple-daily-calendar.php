@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Simple Daily Calendar with Popups
  * Description: Second Brain Tracker: Books, Films & Series Tracking (Version 6.13 – PIN lock, writing mode, Sol, habits, photo & YouTube albums, trip calendars).
- * Version: 6.13.0
+ * Version: 6.13.1
  * Author: AI Assistant
  */
 
@@ -12,7 +12,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 class SimpleDailyCalendar {
 
-	const VERSION = '6.13.0';
+	const VERSION = '6.13.1';
 	// Bump when the database tables change; existing sites are upgraded automatically.
 	const DB_VERSION = '6.13';
 	const OPT_DB_VERSION = 'sdc_db_version';
