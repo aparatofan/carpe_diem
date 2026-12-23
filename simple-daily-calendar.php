@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Simple Daily Calendar with Popups
  * Description: Second Brain Tracker: Books, Films & Series Tracking (Version 6.13 – PIN lock, writing mode, Sol, habits, photo & YouTube albums, trip calendars).
- * Version: 6.13.1
+ * Version: 6.13.2
  * Author: AI Assistant
  */
 
@@ -12,7 +12,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 class SimpleDailyCalendar {
 
-	const VERSION = '6.13.1';
+	const VERSION = '6.13.2';
 	// Bump when the database tables change; existing sites are upgraded automatically.
 	const DB_VERSION = '6.13';
 	const OPT_DB_VERSION = 'sdc_db_version';
@@ -307,12 +307,15 @@ class SimpleDailyCalendar {
 	// video id is trusted; its address and thumbnails are rebuilt from it here.
 	// =========================================================
 
-	const MAX_PHOTOS_PER_DAY = 60;
+	const MAX_PHOTOS_PER_DAY = 200; // 60 before 6.13.2
+	// Safety limit for one album's JSON. Must stay well above a full album with long
+	// captions (about 0.8 MB), because a longer one is read back as empty.
+	const MAX_PHOTOS_JSON = 4194304;
 
 	/** Accepts a JSON string or an array from the browser; returns a clean list. */
 	public function clean_photos( $raw ) {
 		if ( is_string( $raw ) ) {
-			if ( strlen( $raw ) > 524288 ) return array();
+			if ( strlen( $raw ) > self::MAX_PHOTOS_JSON ) return array();
 			$raw = json_decode( $raw, true );
 		}
 		if ( ! is_array( $raw ) ) return array();
@@ -378,7 +381,7 @@ class SimpleDailyCalendar {
 		foreach ( $photos as $p ) {
 			if ( $p['caption'] !== '' ) $caps[] = $p['caption'] . ( ! empty( $p['yt'] ) ? ' (video)' : '' );
 		}
-		return implode( ' · ', $caps );
+		return mb_strcut( implode( ' · ', $caps ), 0, 65000, 'UTF-8' ); // image_caption is a TEXT column (64 KB)
 	}
 
 	/** Holiday/event rows → each gets `photos_list`; the raw JSON column is dropped (6.11). */
@@ -443,7 +446,7 @@ class SimpleDailyCalendar {
 
 	/** Turns the JSON sent by the browser into a safe, known structure (or null). */
 	private function clean_draft( $raw ) {
-		if ( ! is_string( $raw ) || $raw === '' || strlen( $raw ) > 1048576 ) return null;
+		if ( ! is_string( $raw ) || $raw === '' || strlen( $raw ) > 2 * self::MAX_PHOTOS_JSON ) return null;
 		$d = json_decode( $raw, true );
 		if ( ! is_array( $d ) || empty( $d['date'] ) || ! preg_match( '/^\d{4}-\d{2}-\d{2}$/', $d['date'] ) ) return null;
 		$f = ( isset( $d['fields'] ) && is_array( $d['fields'] ) ) ? $d['fields'] : array();

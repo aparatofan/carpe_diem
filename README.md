@@ -68,6 +68,7 @@ A day can hold many photos instead of one picture.
 - **Month view:** a small round cover thumbnail with the number of photos; click it to
   open the album – the same collage as in the day view, in its own window, with *Open day*
   (6.9; before, it opened only the first photo in the viewer).
+- **Limit:** 200 photos and videos per album (6.13.2; 60 before) – `MAX_PHOTOS_PER_DAY`.
 - **Storage:** JSON in the new `photos` column (plus `album_title`). `image_url` keeps the
   cover and `image_caption` all captions, so Sol reads and searches captions and album
   titles. Old single pictures show as one-photo albums – nothing to migrate.
